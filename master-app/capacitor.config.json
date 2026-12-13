@@ -1,0 +1,9 @@
+{
+  "appId": "com.freshmart.master",
+  "appName": "FreshMart Master",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  }
+}

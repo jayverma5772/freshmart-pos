@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>FreshMart Multi-Store POS</title>
+  <title>FreshMart POS</title>
   <style>
     :root {
       --primary: #059669; --primary-dark: #047857; --primary-light: #d1fae5;
@@ -15,7 +15,6 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
     body { background: var(--bg); color: var(--text); min-height: 100vh; }
 
-    /* Auth Screen */
     .auth-wrap {
       min-height: 100vh; display: grid; place-items: center; padding: 16px;
       background: linear-gradient(135deg, #064e3b 0%, #059669 100%);
@@ -28,9 +27,27 @@
     .auth-tab { padding: 8px; border: none; border-radius: 7px; font-weight: 700; font-size: 13px; cursor: pointer; background: transparent; color: var(--muted); }
     .auth-tab.active { background: #fff; color: var(--primary-dark); box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
 
-    /* App Shell */
-    .app-shell { display: none; min-height: 100vh; }
+    .plan-banner {
+      padding: 8px 16px; font-size: 12px; font-weight: 700;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+    .plan-banner.active { background: #065f46; color: #ecfdf5; }
+    .plan-banner.expiring { background: #fef3c7; color: #92400e; border-bottom: 1px solid #f59e0b; }
+    .plan-banner.expired { background: #fee2e2; color: #991b1b; border-bottom: 1px solid #ef4444; }
+
+    .lock-screen { display: none; min-height: calc(100vh - 40px); place-items: center; padding: 20px; }
+    .lock-screen.open { display: grid; }
+    .lock-card {
+      background: #fff; border-radius: 14px; padding: 26px; max-width: 450px; width: 100%;
+      text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.1); border: 2px solid #fecaca;
+    }
+    .plan-pills { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 16px 0; }
+    .plan-pill { border: 1px solid var(--border); border-radius: 10px; padding: 10px 6px; background: #f9fafb; font-size: 12px; }
+    .plan-pill b { display: block; font-size: 14px; color: var(--primary-dark); }
+
+    .app-shell { display: none; min-height: 100vh; flex-direction: column; }
     .app-shell.active { display: flex; }
+    .app-body { display: flex; flex: 1; }
 
     .sidebar {
       width: 240px; background: #064e3b; color: #fff;
@@ -50,7 +67,7 @@
     .nav-btn.active { background: #10b981; color: #064e3b; font-weight: 700; }
     .nav-badge { margin-left: auto; background: #ef4444; color: #fff; font-size: 11px; padding: 2px 7px; border-radius: 99px; font-weight: 700; }
 
-    .main { flex: 1; padding: 20px 24px 80px; overflow-y: auto; max-height: 100vh; width: 100%; }
+    .main { flex: 1; padding: 20px 24px 80px; overflow-y: auto; max-height: calc(100vh - 34px); width: 100%; }
     .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 10px; flex-wrap: wrap; }
     .topbar h2 { font-size: 20px; font-weight: 800; }
     .status-pill { font-size: 11px; padding: 4px 10px; border-radius: 99px; font-weight: 700; }
@@ -150,13 +167,12 @@
 </head>
 <body>
 
-  <!-- LOGIN / REGISTER STORE SCREEN -->
   <section id="authView" class="auth-wrap">
     <div class="auth-card">
       <div style="text-align:center;">
         <div style="font-size:34px;">🛒</div>
         <h2 style="font-size:20px; font-weight:800; color:#064e3b;">FreshMart Multi-Store POS</h2>
-        <p style="font-size:12px; color:var(--muted);">Each store has its own private inventory, GST bills & Khata</p>
+        <p style="font-size:12px; color:var(--muted);">Register or login to manage your shop</p>
       </div>
 
       <div class="auth-tabs">
@@ -165,33 +181,25 @@
       </div>
 
       <div class="form-group" style="margin-bottom:10px;">
-        <label>Cloud / Server URL (Leave blank if opened directly in browser)</label>
-        <input type="text" id="authApiUrl" placeholder="e.g. https://your-shop.onrender.com" />
+        <label>Cloud Server URL</label>
+        <input type="text" id="authApiUrl" placeholder="https://freshmart-pos-mrob.onrender.com" />
       </div>
 
-      <!-- LOGIN FORM -->
       <form id="loginForm" onsubmit="handleLogin(event)">
-        <div class="form-group" style="margin-bottom:10px;">
-          <label>Store Email</label>
-          <input type="email" id="loginEmail" required placeholder="store@example.com" />
-        </div>
-        <div class="form-group" style="margin-bottom:14px;">
-          <label>Password</label>
-          <input type="password" id="loginPass" required placeholder="••••••" />
-        </div>
+        <div class="form-group" style="margin-bottom:10px;"><label>Store Email</label><input type="email" id="loginEmail" required placeholder="store@example.com" /></div>
+        <div class="form-group" style="margin-bottom:14px;"><label>Password</label><input type="password" id="loginPass" required placeholder="••••••" /></div>
         <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; padding:11px;">🔓 Login to Store</button>
       </form>
 
-      <!-- REGISTER FORM -->
       <form id="registerForm" style="display:none;" onsubmit="handleRegister(event)">
         <div class="form-grid" style="margin-top:0;">
           <div class="form-group full"><label>Store / Shop Name *</label><input type="text" id="regShop" required placeholder="e.g. Sharma Kirana Store" /></div>
-          <div class="form-group"><label>Owner Name</label><input type="text" id="regOwner" placeholder="e.g. Rajesh Sharma" /></div>
-          <div class="form-group"><label>Phone</label><input type="text" id="regPhone" placeholder="9876543210" /></div>
-          <div class="form-group full"><label>Store Email (used for login) *</label><input type="email" id="regEmail" required placeholder="sharma@store.com" /></div>
-          <div class="form-group"><label>Password (min 4 chars) *</label><input type="password" id="regPass" required minlength="4" /></div>
-          <div class="form-group"><label>UPI ID (Optional)</label><input type="text" id="regUpi" placeholder="sharma@upi" /></div>
-          <div class="form-group full"><label>GSTIN (Optional)</label><input type="text" id="regGstin" placeholder="27ABCDE1234F1Z5" /></div>
+          <div class="form-group"><label>Owner Name</label><input type="text" id="regOwner" /></div>
+          <div class="form-group"><label>Phone</label><input type="text" id="regPhone" /></div>
+          <div class="form-group full"><label>Store Email *</label><input type="email" id="regEmail" required /></div>
+          <div class="form-group"><label>Password (min 4) *</label><input type="password" id="regPass" required minlength="4" /></div>
+          <div class="form-group"><label>UPI ID</label><input type="text" id="regUpi" /></div>
+          <div class="form-group full"><label>GSTIN (Optional)</label><input type="text" id="regGstin" /></div>
           <div class="form-group full" style="flex-direction:row; align-items:center; gap:8px;">
             <input type="checkbox" id="regDemo" checked style="width:auto;" />
             <label for="regDemo" style="font-size:12px; color:var(--text);">Preload 5 sample grocery items</label>
@@ -203,170 +211,156 @@
     </div>
   </section>
 
-  <!-- MAIN APP SHELL -->
   <div id="appShell" class="app-shell">
-    <aside class="sidebar">
-      <div class="brand">
-        <div class="brand-icon">🛒</div>
-        <div><h1 id="sideShopName">FreshMart</h1><span id="sideStoreId">Store #1</span></div>
-      </div>
-      <button class="nav-btn active" data-view="dashboard" onclick="switchView('dashboard')">📊 Dashboard</button>
-      <button class="nav-btn" data-view="pos" onclick="switchView('pos')">🧾 GST Billing (POS)</button>
-      <button class="nav-btn" data-view="inventory" onclick="switchView('inventory')">📦 Inventory <span class="nav-badge" id="alertBadge" style="display:none">0</span></button>
-      <button class="nav-btn" data-view="khata" onclick="switchView('khata')">📒 Khata & WhatsApp</button>
-      <button class="nav-btn" data-view="sales" onclick="switchView('sales')">💰 Sales & Tax</button>
-      <button class="nav-btn" data-view="settings" onclick="switchView('settings')">⚙️ Shop Settings</button>
-      <button class="nav-btn" style="margin-top:auto; color:#fca5a5;" onclick="logoutStore()">🚪 Switch / Logout</button>
-    </aside>
+    <div id="planBanner" class="plan-banner active">
+      <span id="planBannerText">⏳ Checking subscription plan...</span>
+      <span id="planStoreTag" style="opacity:0.9;"></span>
+    </div>
 
-    <nav class="mobile-nav">
-      <button class="m-btn active" data-view="dashboard" onclick="switchView('dashboard')"><span>📊</span>Home</button>
-      <button class="m-btn" data-view="pos" onclick="switchView('pos')"><span>🧾</span>Bill</button>
-      <button class="m-btn" data-view="inventory" onclick="switchView('inventory')"><span>📦</span>Stock</button>
-      <button class="m-btn" data-view="khata" onclick="switchView('khata')"><span>📒</span>Khata</button>
-      <button class="m-btn" data-view="settings" onclick="switchView('settings')"><span>⚙️</span>Setup</button>
-    </nav>
+    <div id="lockScreen" class="lock-screen">
+      <div class="lock-card">
+        <div style="font-size:44px; margin-bottom:8px;">⛔</div>
+        <h2 style="color:var(--danger); font-size:22px; margin-bottom:6px;">Plan Ended</h2>
+        <p id="lockMsg" style="font-size:13px; color:var(--muted); margin-bottom:14px;">
+          Your store subscription is inactive or expired. Please purchase or renew a plan to continue billing.
+        </p>
 
-    <main class="main">
-      <div class="topbar">
-        <div>
-          <h2 id="pageTitle">Dashboard</h2>
-          <span id="connStatus" class="status-pill status-ok">● Cloud Synced</span>
+        <div class="plan-pills">
+          <div class="plan-pill"><b>7 Days Trial</b>Free Trial</div>
+          <div class="plan-pill"><b>1 Month</b>30 Days</div>
+          <div class="plan-pill"><b>3 Months</b>90 Days</div>
+          <div class="plan-pill"><b>1 Year</b>365 Days</div>
         </div>
-        <div style="display:flex; gap:8px;">
-          <button class="btn btn-outline btn-sm" onclick="loadAllData()">↻ Sync</button>
-          <button class="btn btn-primary btn-sm" onclick="switchView('pos')">+ New Bill</button>
+
+        <div style="background:#f3f4f6; padding:10px; border-radius:8px; font-size:12px; margin-bottom:16px;">
+          Store: <b id="lockShopName"></b> (ID: #<b id="lockStoreId"></b>)<br/>
+          Email: <span id="lockEmail"></span>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button class="btn btn-primary" style="justify-content:center; padding:11px;" onclick="loadAllData()">↻ I Renewed — Check Plan Status</button>
+          <button class="btn btn-outline" style="justify-content:center;" onclick="logoutStore()">🚪 Switch / Logout Store</button>
         </div>
       </div>
+    </div>
 
-      <section id="view-dashboard" class="view active">
-        <div class="stats-grid">
-          <div class="stat-card"><div class="stat-label">Today's Sales</div><div class="stat-val" id="statTodaySales">₹0</div><div class="stat-note" id="statTodayBills">0 bills</div></div>
-          <div class="stat-card"><div class="stat-label">Today's Net Profit</div><div class="stat-val" style="color:var(--primary)" id="statTodayProfit">₹0</div><div class="stat-note">Excl. GST</div></div>
-          <div class="stat-card"><div class="stat-label">Pending Khata</div><div class="stat-val" style="color:var(--warning)" id="statTotalCredit">₹0</div><div class="stat-note" id="statCreditCustomers">0 customers</div></div>
-          <div class="stat-card"><div class="stat-label">Today's GST</div><div class="stat-val" id="statTodayGst">₹0</div><div class="stat-note">CGST + SGST</div></div>
+    <div id="appBody" class="app-body">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-icon">🛒</div>
+          <div><h1 id="sideShopName">FreshMart</h1><span id="sideStoreId">Store #1</span></div>
         </div>
-        <div class="two-col">
-          <div class="card"><div class="card-header"><span class="card-title">⚠️ Low Stock Alerts</span></div><div id="lowStockList"></div></div>
-          <div class="card"><div class="card-header"><span class="card-title">⏳ Expiry Alerts (≤7 Days)</span></div><div id="expiryAlertList"></div></div>
-        </div>
-      </section>
+        <button class="nav-btn active" data-view="dashboard" onclick="switchView('dashboard')">📊 Dashboard</button>
+        <button class="nav-btn" data-view="pos" onclick="switchView('pos')">🧾 GST Billing (POS)</button>
+        <button class="nav-btn" data-view="inventory" onclick="switchView('inventory')">📦 Inventory <span class="nav-badge" id="alertBadge" style="display:none">0</span></button>
+        <button class="nav-btn" data-view="khata" onclick="switchView('khata')">📒 Khata & WhatsApp</button>
+        <button class="nav-btn" data-view="sales" onclick="switchView('sales')">💰 Sales & Tax</button>
+        <button class="nav-btn" data-view="settings" onclick="switchView('settings')">⚙️ Shop Settings</button>
+        <button class="nav-btn" style="margin-top:auto; color:#fca5a5;" onclick="logoutStore()">🚪 Switch / Logout</button>
+      </aside>
 
-      <section id="view-pos" class="view">
-        <div class="pos-layout">
-          <div class="card">
-            <input type="text" id="posSearch" placeholder="🔍 Search product or scan SKU & press Enter..." oninput="renderPOS()" onkeydown="handleBarcodeEnter(event)" />
-            <div class="cat-pills" id="posCatPills"></div>
-            <div class="product-grid" id="posProductGrid"></div>
+      <nav class="mobile-nav">
+        <button class="m-btn active" data-view="dashboard" onclick="switchView('dashboard')"><span>📊</span>Home</button>
+        <button class="m-btn" data-view="pos" onclick="switchView('pos')"><span>🧾</span>Bill</button>
+        <button class="m-btn" data-view="inventory" onclick="switchView('inventory')"><span>📦</span>Stock</button>
+        <button class="m-btn" data-view="khata" onclick="switchView('khata')"><span>📒</span>Khata</button>
+        <button class="m-btn" data-view="settings" onclick="switchView('settings')"><span>⚙️</span>Setup</button>
+      </nav>
+
+      <main class="main">
+        <div class="topbar">
+          <div>
+            <h2 id="pageTitle">Dashboard</h2>
+            <span id="connStatus" class="status-pill status-ok">● Cloud Synced</span>
           </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-outline btn-sm" onclick="loadAllData()">↻ Sync</button>
+            <button class="btn btn-primary btn-sm" onclick="switchView('pos')">+ New Bill</button>
+          </div>
+        </div>
 
+        <section id="view-dashboard" class="view active">
+          <div class="stats-grid">
+            <div class="stat-card"><div class="stat-label">Today's Sales</div><div class="stat-val" id="statTodaySales">₹0</div><div class="stat-note" id="statTodayBills">0 bills</div></div>
+            <div class="stat-card"><div class="stat-label">Today's Net Profit</div><div class="stat-val" style="color:var(--primary)" id="statTodayProfit">₹0</div><div class="stat-note">Excl. GST</div></div>
+            <div class="stat-card"><div class="stat-label">Pending Khata</div><div class="stat-val" style="color:var(--warning)" id="statTotalCredit">₹0</div><div class="stat-note" id="statCreditCustomers">0 customers</div></div>
+            <div class="stat-card"><div class="stat-label">Today's GST</div><div class="stat-val" id="statTodayGst">₹0</div><div class="stat-note">CGST + SGST</div></div>
+          </div>
+          <div class="two-col">
+            <div class="card"><div class="card-header"><span class="card-title">⚠️ Low Stock Alerts</span></div><div id="lowStockList"></div></div>
+            <div class="card"><div class="card-header"><span class="card-title">⏳ Expiry Alerts (≤7 Days)</span></div><div id="expiryAlertList"></div></div>
+          </div>
+        </section>
+
+        <section id="view-pos" class="view">
+          <div class="pos-layout">
+            <div class="card">
+              <input type="text" id="posSearch" placeholder="🔍 Search product or scan SKU & press Enter..." oninput="renderPOS()" onkeydown="handleBarcodeEnter(event)" />
+              <div class="cat-pills" id="posCatPills"></div>
+              <div class="product-grid" id="posProductGrid"></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><span class="card-title">🧾 GST Bill</span><button class="btn btn-outline btn-sm" onclick="clearCart()">Clear</button></div>
+              <div id="cartItems" style="max-height:32vh; overflow-y:auto;"></div>
+              <div style="margin-top:10px; border-top:1px solid var(--border); padding-top:8px;">
+                <div class="summary-line"><span>Taxable Value</span><span id="cartTaxable">₹0.00</span></div>
+                <div class="summary-line"><span>CGST + SGST</span><span id="cartGst">₹0.00</span></div>
+                <div class="summary-line" style="align-items:center;"><span>Bill Discount</span><input type="number" id="cartDiscount" value="0" min="0" style="width:85px; padding:4px 7px; text-align:right;" oninput="renderCart()" /></div>
+                <div class="summary-line summary-total"><span>Payable</span><span id="cartTotal">₹0.00</span></div>
+              </div>
+              <div class="form-grid">
+                <div class="form-group"><label>Payment Mode</label><select id="payMode" onchange="toggleKhataSelect()"><option value="Cash">💵 Cash</option><option value="UPI">📱 UPI</option><option value="Card">💳 Card</option><option value="Credit">📒 Credit (Khata)</option></select></div>
+                <div class="form-group" id="khataCustBox" style="display:none;"><label>Khata Customer</label><select id="posCustomerSelect"></select></div>
+              </div>
+              <button class="btn btn-primary" style="width:100%; justify-content:center; padding:12px;" onclick="completeSale()">✅ Generate GST Invoice</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-inventory" class="view">
           <div class="card">
             <div class="card-header">
-              <span class="card-title">🧾 GST Bill</span>
-              <button class="btn btn-outline btn-sm" onclick="clearCart()">Clear</button>
+              <input type="text" id="invSearch" placeholder="🔍 Search inventory..." style="max-width:250px;" oninput="renderInventory()" />
+              <button class="btn btn-primary btn-sm" onclick="openProductModal()">+ Add Product</button>
             </div>
-            <div id="cartItems" style="max-height:32vh; overflow-y:auto;"></div>
-            <div style="margin-top:10px; border-top:1px solid var(--border); padding-top:8px;">
-              <div class="summary-line"><span>Taxable Value</span><span id="cartTaxable">₹0.00</span></div>
-              <div class="summary-line"><span>CGST + SGST</span><span id="cartGst">₹0.00</span></div>
-              <div class="summary-line" style="align-items:center;">
-                <span>Bill Discount</span>
-                <input type="number" id="cartDiscount" value="0" min="0" style="width:85px; padding:4px 7px; text-align:right;" oninput="renderCart()" />
-              </div>
-              <div class="summary-line summary-total"><span>Payable</span><span id="cartTotal">₹0.00</span></div>
-            </div>
-            <div class="form-grid">
-              <div class="form-group">
-                <label>Payment Mode</label>
-                <select id="payMode" onchange="toggleKhataSelect()">
-                  <option value="Cash">💵 Cash</option><option value="UPI">📱 UPI</option>
-                  <option value="Card">💳 Card</option><option value="Credit">📒 Credit (Khata)</option>
-                </select>
-              </div>
-              <div class="form-group" id="khataCustBox" style="display:none;">
-                <label>Khata Customer</label>
-                <select id="posCustomerSelect"></select>
-              </div>
-            </div>
-            <button class="btn btn-primary" style="width:100%; justify-content:center; padding:12px;" onclick="completeSale()">✅ Generate GST Invoice</button>
+            <div class="table-wrap"><table><thead><tr><th>Item / HSN</th><th>GST%</th><th>Price</th><th>Stock</th><th>Expiry</th><th>Actions</th></tr></thead><tbody id="inventoryTable"></tbody></table></div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section id="view-inventory" class="view">
-        <div class="card">
-          <div class="card-header">
-            <input type="text" id="invSearch" placeholder="🔍 Search inventory..." style="max-width:250px;" oninput="renderInventory()" />
-            <button class="btn btn-primary btn-sm" onclick="openProductModal()">+ Add Product</button>
+        <section id="view-khata" class="view">
+          <div class="card">
+            <div class="card-header"><span class="card-title">📒 Customer Credit Book (Khata)</span><button class="btn btn-primary btn-sm" onclick="openCustomerModal()">+ Add Customer</button></div>
+            <div class="table-wrap"><table><thead><tr><th>Customer</th><th>Phone</th><th>Due Balance</th><th>WhatsApp & Actions</th></tr></thead><tbody id="khataTable"></tbody></table></div>
           </div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Item / HSN</th><th>GST%</th><th>Price</th><th>Stock</th><th>Expiry</th><th>Actions</th></tr></thead>
-              <tbody id="inventoryTable"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
+        </section>
 
-      <section id="view-khata" class="view">
-        <div class="card">
-          <div class="card-header">
-            <span class="card-title">📒 Customer Credit Book (Khata)</span>
-            <button class="btn btn-primary btn-sm" onclick="openCustomerModal()">+ Add Customer</button>
+        <section id="view-sales" class="view">
+          <div class="card">
+            <div class="card-header"><span class="card-title">💰 GST Sales History</span><input type="text" id="salesSearch" placeholder="🔍 Search invoice #..." style="max-width:220px;" oninput="renderSales()" /></div>
+            <div class="table-wrap"><table><thead><tr><th>Invoice</th><th>Date</th><th>Payment</th><th>Taxable</th><th>GST</th><th>Total</th><th>Profit</th><th>Bill</th></tr></thead><tbody id="salesTable"></tbody></table></div>
           </div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Customer</th><th>Phone</th><th>Due Balance</th><th>WhatsApp & Actions</th></tr></thead>
-              <tbody id="khataTable"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
+        </section>
 
-      <section id="view-sales" class="view">
-        <div class="card">
-          <div class="card-header">
-            <span class="card-title">💰 GST Sales History</span>
-            <input type="text" id="salesSearch" placeholder="🔍 Search invoice #..." style="max-width:220px;" oninput="renderSales()" />
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Invoice</th><th>Date</th><th>Payment</th><th>Taxable</th><th>GST</th><th>Total</th><th>Profit</th><th>Bill</th></tr></thead>
-              <tbody id="salesTable"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <section id="view-settings" class="view">
-        <div class="card" style="max-width:600px;">
-          <div class="card-header">
-            <span class="card-title">⚙️ Store & GST Settings</span>
-            <button class="btn btn-danger btn-sm" onclick="logoutStore()">🚪 Switch / Logout Store</button>
-          </div>
-          <form onsubmit="saveSettings(event)">
-            <div class="form-grid">
-              <div class="form-group full"><label>Shop Name</label><input type="text" id="setShopName" required /></div>
-              <div class="form-group"><label>Shop GSTIN</label><input type="text" id="setGstin" /></div>
-              <div class="form-group"><label>Shop Phone</label><input type="text" id="setPhone" /></div>
-              <div class="form-group full"><label>Shop Address</label><input type="text" id="setAddress" /></div>
-              <div class="form-group"><label>UPI ID (for WhatsApp reminders)</label><input type="text" id="setUpi" /></div>
-              <div class="form-group">
-                <label>GST Pricing Mode</label>
-                <select id="setTaxMode">
-                  <option value="1">Tax-Inclusive (MRP includes GST)</option>
-                  <option value="0">Tax-Exclusive (Add GST on top)</option>
-                </select>
+        <section id="view-settings" class="view">
+          <div class="card" style="max-width:600px;">
+            <div class="card-header"><span class="card-title">⚙️ Store & GST Settings</span><button class="btn btn-danger btn-sm" onclick="logoutStore()">🚪 Switch / Logout</button></div>
+            <form onsubmit="saveSettings(event)">
+              <div class="form-grid">
+                <div class="form-group full"><label>Shop Name</label><input type="text" id="setShopName" required /></div>
+                <div class="form-group"><label>Shop GSTIN</label><input type="text" id="setGstin" /></div>
+                <div class="form-group"><label>Shop Phone</label><input type="text" id="setPhone" /></div>
+                <div class="form-group full"><label>Shop Address</label><input type="text" id="setAddress" /></div>
+                <div class="form-group"><label>UPI ID (for WhatsApp reminders)</label><input type="text" id="setUpi" /></div>
+                <div class="form-group"><label>GST Pricing Mode</label><select id="setTaxMode"><option value="1">Tax-Inclusive (MRP includes GST)</option><option value="0">Tax-Exclusive (Add GST on top)</option></select></div>
               </div>
-            </div>
-            <button type="submit" class="btn btn-primary">💾 Save Settings</button>
-          </form>
-        </div>
-      </section>
-    </main>
+              <button type="submit" class="btn btn-primary">💾 Save Settings</button>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
   </div>
 
-  <!-- MODALS -->
   <div class="modal-backdrop" id="productModal">
     <div class="modal">
       <div class="card-header"><span class="card-title" id="prodModalTitle">Add Product</span><button class="btn btn-outline btn-sm" onclick="closeModal('productModal')">✕</button></div>
@@ -418,9 +412,9 @@
   <script>
     const isSameOrigin = location.protocol.startsWith('http') && location.hostname !== 'localhost';
     const isLocalBrowser = location.protocol.startsWith('http') && location.hostname === 'localhost' && location.port === '3000';
-    let API_BASE = localStorage.getItem('freshmart_api_url') || (isSameOrigin || isLocalBrowser ? '' : '');
+    let API_BASE = localStorage.getItem('freshmart_api_url') || (isSameOrigin || isLocalBrowser ? '' : 'https://freshmart-pos-mrob.onrender.com');
     let AUTH_TOKEN = localStorage.getItem('freshmart_token') || '';
-    let state = { settings: { shop_name: 'FreshMart', currency: '₹', tax_inclusive: 1 }, products: [], customers: [], sales: [], cart: [], activeCat: 'All' };
+    let state = { settings: { shop_name: 'FreshMart', currency: '₹', tax_inclusive: 1 }, plan: { active: true }, products: [], customers: [], sales: [], cart: [], activeCat: 'All' };
 
     const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
     const fmt = (n) => `${state.settings.currency || '₹'}${round2(n).toFixed(2)}`;
@@ -448,64 +442,38 @@
       if (AUTH_TOKEN) headers['Authorization'] = `Bearer ${AUTH_TOKEN}`;
       const res = await fetch(`${API_BASE}${path}`, { ...options, headers: { ...headers, ...(options.headers || {}) } });
       const data = await res.json();
-      if (res.status === 401 && AUTH_TOKEN) {
-        logoutStore();
-        throw new Error(data.error || 'Session expired');
-      }
+      if (res.status === 401 && AUTH_TOKEN) { logoutStore(); throw new Error(data.error || 'Session expired'); }
+      if (res.status === 403 && data.code === 'PLAN_ENDED') { loadAllData(); throw new Error(data.error); }
       if (!res.ok) throw new Error(data.error || 'Server error');
       return data;
     }
 
     async function handleLogin(e) {
-      e.preventDefault();
-      saveApiFromAuth();
-      document.getElementById('authErr').textContent = '';
+      e.preventDefault(); saveApiFromAuth(); document.getElementById('authErr').textContent = '';
       try {
-        const res = await api('/api/auth/login', {
-          method: 'POST',
-          body: JSON.stringify({
-            email: document.getElementById('loginEmail').value.trim(),
-            password: document.getElementById('loginPass').value
-          })
-        });
-        AUTH_TOKEN = res.token;
-        localStorage.setItem('freshmart_token', AUTH_TOKEN);
-        enterApp();
-      } catch (err) {
-        document.getElementById('authErr').textContent = err.message;
-      }
+        const res = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ email: document.getElementById('loginEmail').value.trim(), password: document.getElementById('loginPass').value }) });
+        AUTH_TOKEN = res.token; localStorage.setItem('freshmart_token', AUTH_TOKEN); enterApp();
+      } catch (err) { document.getElementById('authErr').textContent = err.message; }
     }
 
     async function handleRegister(e) {
-      e.preventDefault();
-      saveApiFromAuth();
-      document.getElementById('authErr').textContent = '';
+      e.preventDefault(); saveApiFromAuth(); document.getElementById('authErr').textContent = '';
       try {
         const res = await api('/api/auth/register', {
           method: 'POST',
           body: JSON.stringify({
-            shop_name: document.getElementById('regShop').value.trim(),
-            owner_name: document.getElementById('regOwner').value.trim(),
-            phone: document.getElementById('regPhone').value.trim(),
-            email: document.getElementById('regEmail').value.trim(),
-            password: document.getElementById('regPass').value,
-            upi_id: document.getElementById('regUpi').value.trim(),
-            gstin: document.getElementById('regGstin').value.trim(),
-            seed_demo: document.getElementById('regDemo').checked
+            shop_name: document.getElementById('regShop').value.trim(), owner_name: document.getElementById('regOwner').value.trim(),
+            phone: document.getElementById('regPhone').value.trim(), email: document.getElementById('regEmail').value.trim(),
+            password: document.getElementById('regPass').value, upi_id: document.getElementById('regUpi').value.trim(),
+            gstin: document.getElementById('regGstin').value.trim(), seed_demo: document.getElementById('regDemo').checked
           })
         });
-        AUTH_TOKEN = res.token;
-        localStorage.setItem('freshmart_token', AUTH_TOKEN);
-        enterApp();
-      } catch (err) {
-        document.getElementById('authErr').textContent = err.message;
-      }
+        AUTH_TOKEN = res.token; localStorage.setItem('freshmart_token', AUTH_TOKEN); enterApp();
+      } catch (err) { document.getElementById('authErr').textContent = err.message; }
     }
 
     function logoutStore() {
-      AUTH_TOKEN = '';
-      localStorage.removeItem('freshmart_token');
-      state.cart = [];
+      AUTH_TOKEN = ''; localStorage.removeItem('freshmart_token'); state.cart = [];
       document.getElementById('appShell').classList.remove('active');
       document.getElementById('authView').style.display = 'grid';
     }
@@ -516,17 +484,58 @@
       loadAllData();
     }
 
+    function renderPlanStatus() {
+      const p = state.plan, s = state.settings;
+      const banner = document.getElementById('planBanner');
+      const txt = document.getElementById('planBannerText');
+      const tag = document.getElementById('planStoreTag');
+      const lock = document.getElementById('lockScreen');
+      const body = document.getElementById('appBody');
+
+      tag.textContent = `${s.shop_name || ''} (#${s.id || ''})`;
+
+      if (!p.active) {
+        banner.className = 'plan-banner expired';
+        txt.textContent = p.plan_end ? `⛔ Plan Ended on ${new Date(p.plan_end).toLocaleDateString()}` : '⛔ Plan Ended / Inactive — Activate Plan to Use App';
+        body.style.display = 'none';
+        lock.classList.add('open');
+        document.getElementById('lockShopName').textContent = s.shop_name || '';
+        document.getElementById('lockStoreId').textContent = s.id || '';
+        document.getElementById('lockEmail').textContent = s.email || '';
+        document.getElementById('lockMsg').textContent = p.plan_end
+          ? `Your "${p.plan_name}" ended on ${new Date(p.plan_end).toLocaleDateString()}. Please renew (7 Days Trial, 1 Month, 3 Months, or 1 Year) to continue.`
+          : 'Your store plan is not active yet. Please contact the administrator to activate a 7 Days Trial, 1 Month, 3 Months, or 1 Year plan.';
+        return false;
+      }
+
+      lock.classList.remove('open');
+      body.style.display = 'flex';
+      const endStr = new Date(p.plan_end).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+      if (p.status === 'expiring') {
+        banner.className = 'plan-banner expiring';
+        txt.textContent = `⚠️ ${p.plan_name} ending in ${p.days_left} day(s) (${endStr}) — Renew soon!`;
+      } else {
+        banner.className = 'plan-banner active';
+        txt.textContent = `🟢 ${p.plan_name} • Ends on ${endStr} (${p.days_left} days left)`;
+      }
+      return true;
+    }
+
     async function loadAllData() {
       const pill = document.getElementById('connStatus');
       try {
         const data = await api('/api/bootstrap');
         state.settings = data.settings;
+        state.plan = data.plan;
         state.products = data.products;
         state.customers = data.customers;
         state.sales = data.sales;
-        pill.className = 'status-pill status-ok';
-        pill.textContent = '● Live Synced';
-        renderAll();
+        const isActive = renderPlanStatus();
+        if (isActive) {
+          pill.className = 'status-pill status-ok';
+          pill.textContent = '● Live Synced';
+          renderAll();
+        }
       } catch (err) {
         pill.className = 'status-pill status-err';
         pill.textContent = '● Connection Error';
@@ -562,17 +571,11 @@
 
       const low = state.products.filter(p => p.stock <= p.min_stock);
       document.getElementById('lowStockList').innerHTML = low.length ? low.map(p =>
-        `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;">
-          <span><b>${esc(p.name)}</b> (${p.stock} ${p.unit})</span>
-          <button class="btn btn-outline btn-sm" onclick="quickRestock(${p.id})">+Stock</button>
-        </div>`).join('') : '<p style="font-size:13px;color:var(--muted)">✅ All stock healthy.</p>';
+        `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;"><span><b>${esc(p.name)}</b> (${p.stock} ${p.unit})</span><button class="btn btn-outline btn-sm" onclick="quickRestock(${p.id})">+Stock</button></div>`).join('') : '<p style="font-size:13px;color:var(--muted)">✅ All stock healthy.</p>';
 
       const exp = state.products.filter(p => { const d = daysUntil(p.expiry); return d !== null && d <= 7; });
       document.getElementById('expiryAlertList').innerHTML = exp.length ? exp.map(p =>
-        `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;">
-          <span><b>${esc(p.name)}</b> (${p.expiry})</span>
-          <span class="badge ${daysUntil(p.expiry)<0?'badge-danger':'badge-warn'}">${daysUntil(p.expiry)<0?'Expired':daysUntil(p.expiry)+'d'}</span>
-        </div>`).join('') : '<p style="font-size:13px;color:var(--muted)">✅ No upcoming expiries.</p>';
+        `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;"><span><b>${esc(p.name)}</b> (${p.expiry})</span><span class="badge ${daysUntil(p.expiry)<0?'badge-danger':'badge-warn'}">${daysUntil(p.expiry)<0?'Expired':daysUntil(p.expiry)+'d'}</span></div>`).join('') : '<p style="font-size:13px;color:var(--muted)">✅ No upcoming expiries.</p>';
 
       const alertCount = new Set([...low.map(i=>i.id), ...exp.map(i=>i.id)]).size;
       const b = document.getElementById('alertBadge');
@@ -582,19 +585,10 @@
 
     function renderPOS() {
       const cats = ['All', ...new Set(state.products.map(p => p.category))];
-      document.getElementById('posCatPills').innerHTML = cats.map(c =>
-        `<button class="pill ${state.activeCat===c?'active':''}" onclick="state.activeCat='${esc(c)}';renderPOS()">${esc(c)}</button>`
-      ).join('');
+      document.getElementById('posCatPills').innerHTML = cats.map(c => `<button class="pill ${state.activeCat===c?'active':''}" onclick="state.activeCat='${esc(c)}';renderPOS()">${esc(c)}</button>`).join('');
       const q = document.getElementById('posSearch').value.trim().toLowerCase();
       const list = state.products.filter(p => (state.activeCat==='All'||p.category===state.activeCat) && (!q||p.name.toLowerCase().includes(q)||(p.sku||'').toLowerCase().includes(q)));
-      document.getElementById('posProductGrid').innerHTML = list.map(p => `
-        <div class="prod-card ${p.stock<=0?'out':''}" onclick="addToCart(${p.id})">
-          <div class="prod-meta">${esc(p.category)} • GST ${p.gst_rate}%</div>
-          <div class="prod-name">${esc(p.name)}</div>
-          <div class="prod-price">${fmt(p.price)}/${p.unit}</div>
-          <div class="prod-meta">Stock: ${p.stock} ${p.unit}</div>
-        </div>
-      `).join('');
+      document.getElementById('posProductGrid').innerHTML = list.map(p => `<div class="prod-card ${p.stock<=0?'out':''}" onclick="addToCart(${p.id})"><div class="prod-meta">${esc(p.category)} • GST ${p.gst_rate}%</div><div class="prod-name">${esc(p.name)}</div><div class="prod-price">${fmt(p.price)}/${p.unit}</div><div class="prod-meta">Stock: ${p.stock} ${p.unit}</div></div>`).join('');
     }
 
     function handleBarcodeEnter(e) {
@@ -608,18 +602,13 @@
       const p = state.products.find(x => x.id === id);
       if (!p || p.stock <= 0) return alert('Out of stock!');
       const ex = state.cart.find(c => c.id === id);
-      if (ex) {
-        if (ex.qty + 1 > p.stock) return alert('Exceeds available stock!');
-        ex.qty = round2(ex.qty + 1);
-      } else {
-        state.cart.push({ id: p.id, name: p.name, price: p.price, gst_rate: p.gst_rate, unit: p.unit, qty: 1 });
-      }
+      if (ex) { if (ex.qty + 1 > p.stock) return alert('Exceeds stock!'); ex.qty = round2(ex.qty + 1); }
+      else state.cart.push({ id: p.id, name: p.name, price: p.price, gst_rate: p.gst_rate, unit: p.unit, qty: 1 });
       renderCart();
     }
 
     function updateQty(id, val) {
-      const q = parseFloat(val);
-      const p = state.products.find(x => x.id === id);
+      const q = parseFloat(val), p = state.products.find(x => x.id === id);
       if (isNaN(q) || q <= 0) state.cart = state.cart.filter(c => c.id !== id);
       else if (q > p.stock) alert(`Only ${p.stock} available!`);
       else state.cart.find(c => c.id === id).qty = round2(q);
@@ -630,256 +619,110 @@
 
     function renderCart() {
       const box = document.getElementById('cartItems');
-      box.innerHTML = state.cart.length ? state.cart.map(c => `
-        <div class="cart-row">
-          <div><b>${esc(c.name)}</b><div style="font-size:11px;color:var(--muted)">${fmt(c.price)} • GST ${c.gst_rate}%</div></div>
-          <input type="number" step="0.25" class="qty-input" value="${c.qty}" onchange="updateQty(${c.id}, this.value)" />
-          <b>${fmt(c.price * c.qty)}</b>
-          <button class="btn btn-outline btn-sm" onclick="updateQty(${c.id}, 0)">✕</button>
-        </div>
-      `).join('') : '<p style="text-align:center;color:var(--muted);padding:16px 0;font-size:13px;">Tap items to add</p>';
+      box.innerHTML = state.cart.length ? state.cart.map(c => `<div class="cart-row"><div><b>${esc(c.name)}</b><div style="font-size:11px;color:var(--muted)">${fmt(c.price)} • GST ${c.gst_rate}%</div></div><input type="number" step="0.25" class="qty-input" value="${c.qty}" onchange="updateQty(${c.id}, this.value)" /><b>${fmt(c.price * c.qty)}</b><button class="btn btn-outline btn-sm" onclick="updateQty(${c.id}, 0)">✕</button></div>`).join('') : '<p style="text-align:center;color:var(--muted);padding:16px 0;font-size:13px;">Tap items to add</p>';
 
       const incl = Boolean(state.settings.tax_inclusive);
       let taxable = 0, gst = 0, gross = 0;
       state.cart.forEach(c => {
-        const base = c.price * c.qty;
-        const r = c.gst_rate || 0;
-        if (incl) {
-          const t = r > 0 ? base / (1 + r / 100) : base;
-          taxable += t; gst += (base - t); gross += base;
-        } else {
-          const tx = base * (r / 100);
-          taxable += base; gst += tx; gross += (base + tx);
-        }
+        const base = c.price * c.qty, r = c.gst_rate || 0;
+        if (incl) { const t = r > 0 ? base / (1 + r / 100) : base; taxable += t; gst += (base - t); gross += base; }
+        else { const tx = base * (r / 100); taxable += base; gst += tx; gross += (base + tx); }
       });
       const disc = Math.max(0, parseFloat(document.getElementById('cartDiscount').value) || 0);
       document.getElementById('cartTaxable').textContent = fmt(taxable);
       document.getElementById('cartGst').textContent = fmt(gst);
       document.getElementById('cartTotal').textContent = fmt(Math.max(0, gross - disc));
-
-      document.getElementById('posCustomerSelect').innerHTML = state.customers.map(c =>
-        `<option value="${c.id}">${esc(c.name)} (${fmt(c.balance)} due)</option>`
-      ).join('');
+      document.getElementById('posCustomerSelect').innerHTML = state.customers.map(c => `<option value="${c.id}">${esc(c.name)} (${fmt(c.balance)} due)</option>`).join('');
     }
 
-    function toggleKhataSelect() {
-      document.getElementById('khataCustBox').style.display = document.getElementById('payMode').value === 'Credit' ? 'flex' : 'none';
-    }
+    function toggleKhataSelect() { document.getElementById('khataCustBox').style.display = document.getElementById('payMode').value === 'Credit' ? 'flex' : 'none'; }
 
     async function completeSale() {
       if (!state.cart.length) return alert('Cart is empty!');
       const pay_mode = document.getElementById('payMode').value;
       const cid = pay_mode === 'Credit' ? Number(document.getElementById('posCustomerSelect').value) : null;
       const cust = state.customers.find(c => c.id === cid);
-      if (pay_mode === 'Credit' && !cust) return alert('Add/select a Khata customer!');
-
+      if (pay_mode === 'Credit' && !cust) return alert('Select a Khata customer!');
       try {
         const sale = await api('/api/sales', {
           method: 'POST',
-          body: JSON.stringify({
-            items: state.cart.map(c => ({ id: c.id, qty: c.qty })),
-            discount: Number(document.getElementById('cartDiscount').value) || 0,
-            pay_mode,
-            customer_id: cid,
-            customer_name: cust ? cust.name : 'Walk-in Customer',
-            customer_gstin: cust ? cust.gstin : ''
-          })
+          body: JSON.stringify({ items: state.cart.map(c => ({ id: c.id, qty: c.qty })), discount: Number(document.getElementById('cartDiscount').value) || 0, pay_mode, customer_id: cid, customer_name: cust ? cust.name : 'Walk-in Customer', customer_gstin: cust ? cust.gstin : '' })
         });
-        clearCart();
-        await loadAllData();
-        showReceipt(sale);
+        clearCart(); await loadAllData(); showReceipt(sale);
       } catch (e) { alert(e.message); }
     }
 
     function showReceipt(inv) {
-      const s = state.settings;
-      const slabs = {};
-      inv.items.forEach(it => {
-        const r = it.gst_rate || 0;
-        if (!slabs[r]) slabs[r] = { taxable: 0, cgst: 0, sgst: 0 };
-        slabs[r].taxable += it.taxable;
-        slabs[r].cgst += it.cgst;
-        slabs[r].sgst += it.sgst;
-      });
-
+      const s = state.settings, slabs = {};
+      inv.items.forEach(it => { const r = it.gst_rate || 0; if (!slabs[r]) slabs[r] = { taxable: 0, cgst: 0, sgst: 0 }; slabs[r].taxable += it.taxable; slabs[r].cgst += it.cgst; slabs[r].sgst += it.sgst; });
       document.getElementById('receiptContent').innerHTML = `
-        <div class="receipt-center">
-          <strong style="font-size:15px;">${esc(s.shop_name)}</strong><br/>
-          <span>${esc(s.address || '')}</span><br/>
-          <span>Ph: ${esc(s.phone || '')} | GSTIN: ${esc(s.gstin || 'N/A')}</span><br/>
-          <strong>TAX INVOICE</strong>
-        </div>
+        <div class="receipt-center"><strong style="font-size:15px;">${esc(s.shop_name)}</strong><br/><span>${esc(s.address || '')}</span><br/><span>Ph: ${esc(s.phone || '')} | GSTIN: ${esc(s.gstin || 'N/A')}</span><br/><strong>TAX INVOICE</strong></div>
         <div class="receipt-line"></div>
         <div>Bill: <b>${inv.invoice_no}</b> | ${new Date(inv.date).toLocaleString()}</div>
         <div>Customer: ${esc(inv.customer_name)} ${inv.customer_gstin ? `(GSTIN: ${esc(inv.customer_gstin)})` : ''}</div>
         <div>Pay Mode: <b>${inv.pay_mode}</b></div>
         <div class="receipt-line"></div>
-        ${inv.items.map(i => `
-          <div style="display:flex;justify-content:space-between;margin:3px 0;">
-            <span>${esc(i.name)} (${i.qty}${i.unit}) @${i.gst_rate}%</span>
-            <span>${fmt(i.total)}</span>
-          </div>
-        `).join('')}
+        ${inv.items.map(i => `<div style="display:flex;justify-content:space-between;margin:3px 0;"><span>${esc(i.name)} (${i.qty}${i.unit}) @${i.gst_rate}%</span><span>${fmt(i.total)}</span></div>`).join('')}
         <div class="receipt-line"></div>
         <div style="font-weight:700;font-size:11px;">GST BREAKDOWN</div>
-        <table class="gst-table">
-          <thead><tr><th>Rate</th><th>Taxable</th><th>CGST</th><th>SGST</th></tr></thead>
-          <tbody>
-            ${Object.entries(slabs).map(([r, v]) => `
-              <tr><td>${r}%</td><td>${round2(v.taxable).toFixed(2)}</td><td>${round2(v.cgst).toFixed(2)}</td><td>${round2(v.sgst).toFixed(2)}</td></tr>
-            `).join('')}
-          </tbody>
-        </table>
+        <table class="gst-table"><thead><tr><th>Rate</th><th>Taxable</th><th>CGST</th><th>SGST</th></tr></thead><tbody>${Object.entries(slabs).map(([r, v]) => `<tr><td>${r}%</td><td>${round2(v.taxable).toFixed(2)}</td><td>${round2(v.cgst).toFixed(2)}</td><td>${round2(v.sgst).toFixed(2)}</td></tr>`).join('')}</tbody></table>
         <div class="receipt-line"></div>
         ${inv.discount > 0 ? `<div style="display:flex;justify-content:space-between;"><span>Bill Discount</span><span>-${fmt(inv.discount)}</span></div>` : ''}
-        <div style="display:flex;justify-content:space-between;font-size:15px;font-weight:800;">
-          <span>GRAND TOTAL</span><span>${fmt(inv.total)}</span>
-        </div>
-        <div class="receipt-line"></div>
-        <div class="receipt-center" style="font-size:11px;">Thank You! Visit Again.</div>
-      `;
+        <div style="display:flex;justify-content:space-between;font-size:15px;font-weight:800;"><span>GRAND TOTAL</span><span>${fmt(inv.total)}</span></div>
+        <div class="receipt-line"></div><div class="receipt-center" style="font-size:11px;">Thank You! Visit Again.</div>`;
       document.getElementById('receiptModal').classList.add('open');
     }
 
     function renderInventory() {
       const q = document.getElementById('invSearch').value.trim().toLowerCase();
       const list = state.products.filter(p => !q || p.name.toLowerCase().includes(q) || (p.sku||'').toLowerCase().includes(q));
-      document.getElementById('inventoryTable').innerHTML = list.map(p => `
-        <tr>
-          <td><b>${esc(p.name)}</b><div style="font-size:11px;color:var(--muted)">HSN: ${esc(p.hsn||'—')} | SKU: ${esc(p.sku||'—')}</div></td>
-          <td>${p.gst_rate}%</td>
-          <td>${fmt(p.price)}/${p.unit}</td>
-          <td><span class="badge ${p.stock<=p.min_stock?'badge-warn':'badge-ok'}">${p.stock} ${p.unit}</span></td>
-          <td>${p.expiry || '—'}</td>
-          <td>
-            <button class="btn btn-outline btn-sm" onclick="quickRestock(${p.id})">+Stock</button>
-            <button class="btn btn-outline btn-sm" onclick="openProductModal(${p.id})">Edit</button>
-            <button class="btn btn-outline btn-sm" style="color:var(--danger)" onclick="deleteProduct(${p.id})">Del</button>
-          </td>
-        </tr>
-      `).join('');
+      document.getElementById('inventoryTable').innerHTML = list.map(p => `<tr><td><b>${esc(p.name)}</b><div style="font-size:11px;color:var(--muted)">HSN: ${esc(p.hsn||'—')} | SKU: ${esc(p.sku||'—')}</div></td><td>${p.gst_rate}%</td><td>${fmt(p.price)}/${p.unit}</td><td><span class="badge ${p.stock<=p.min_stock?'badge-warn':'badge-ok'}">${p.stock} ${p.unit}</span></td><td>${p.expiry || '—'}</td><td><button class="btn btn-outline btn-sm" onclick="quickRestock(${p.id})">+Stock</button> <button class="btn btn-outline btn-sm" onclick="openProductModal(${p.id})">Edit</button> <button class="btn btn-outline btn-sm" style="color:var(--danger)" onclick="deleteProduct(${p.id})">Del</button></td></tr>`).join('');
     }
 
     function openProductModal(id = null) {
-      document.querySelector('#productModal form').reset();
-      document.getElementById('prodId').value = '';
+      document.querySelector('#productModal form').reset(); document.getElementById('prodId').value = '';
       document.getElementById('prodModalTitle').textContent = id ? 'Edit Product' : 'Add Product';
       if (id) {
         const p = state.products.find(x => x.id === id);
         if (p) {
-          document.getElementById('prodId').value = p.id;
-          document.getElementById('prodName').value = p.name;
-          document.getElementById('prodSku').value = p.sku || '';
-          document.getElementById('prodHsn').value = p.hsn || '';
-          document.getElementById('prodCat').value = p.category;
-          document.getElementById('prodGst').value = p.gst_rate;
-          document.getElementById('prodCost').value = p.cost;
-          document.getElementById('prodPrice').value = p.price;
-          document.getElementById('prodStock').value = p.stock;
-          document.getElementById('prodUnit').value = p.unit;
-          document.getElementById('prodMinStock').value = p.min_stock;
-          document.getElementById('prodExpiry').value = p.expiry || '';
+          document.getElementById('prodId').value = p.id; document.getElementById('prodName').value = p.name; document.getElementById('prodSku').value = p.sku || '';
+          document.getElementById('prodHsn').value = p.hsn || ''; document.getElementById('prodCat').value = p.category; document.getElementById('prodGst').value = p.gst_rate;
+          document.getElementById('prodCost').value = p.cost; document.getElementById('prodPrice').value = p.price; document.getElementById('prodStock').value = p.stock;
+          document.getElementById('prodUnit').value = p.unit; document.getElementById('prodMinStock').value = p.min_stock; document.getElementById('prodExpiry').value = p.expiry || '';
         }
       }
       document.getElementById('productModal').classList.add('open');
     }
 
     async function saveProduct(e) {
-      e.preventDefault();
-      const id = document.getElementById('prodId').value;
-      const body = {
-        name: document.getElementById('prodName').value.trim(),
-        sku: document.getElementById('prodSku').value.trim(),
-        hsn: document.getElementById('prodHsn').value.trim(),
-        category: document.getElementById('prodCat').value,
-        gst_rate: Number(document.getElementById('prodGst').value),
-        cost: Number(document.getElementById('prodCost').value),
-        price: Number(document.getElementById('prodPrice').value),
-        stock: Number(document.getElementById('prodStock').value),
-        unit: document.getElementById('prodUnit').value,
-        min_stock: Number(document.getElementById('prodMinStock').value),
-        expiry: document.getElementById('prodExpiry').value
-      };
+      e.preventDefault(); const id = document.getElementById('prodId').value;
+      const body = { name: document.getElementById('prodName').value.trim(), sku: document.getElementById('prodSku').value.trim(), hsn: document.getElementById('prodHsn').value.trim(), category: document.getElementById('prodCat').value, gst_rate: Number(document.getElementById('prodGst').value), cost: Number(document.getElementById('prodCost').value), price: Number(document.getElementById('prodPrice').value), stock: Number(document.getElementById('prodStock').value), unit: document.getElementById('prodUnit').value, min_stock: Number(document.getElementById('prodMinStock').value), expiry: document.getElementById('prodExpiry').value };
       await api(id ? `/api/products/${id}` : '/api/products', { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) });
-      closeModal('productModal');
-      loadAllData();
+      closeModal('productModal'); loadAllData();
     }
 
-    async function quickRestock(id) {
-      const qty = prompt('Add stock quantity:', '10');
-      if (!qty || Number(qty) <= 0) return;
-      await api(`/api/products/${id}/restock`, { method: 'POST', body: JSON.stringify({ qty: Number(qty) }) });
-      loadAllData();
-    }
-
-    async function deleteProduct(id) {
-      if (!confirm('Delete this product?')) return;
-      await api(`/api/products/${id}`, { method: 'DELETE' });
-      loadAllData();
-    }
+    async function quickRestock(id) { const qty = prompt('Add stock quantity:', '10'); if (!qty || Number(qty) <= 0) return; await api(`/api/products/${id}/restock`, { method: 'POST', body: JSON.stringify({ qty: Number(qty) }) }); loadAllData(); }
+    async function deleteProduct(id) { if (!confirm('Delete this product?')) return; await api(`/api/products/${id}`, { method: 'DELETE' }); loadAllData(); }
 
     function getWhatsAppLink(cust) {
-      let digits = String(cust.phone || '').replace(/\D/g, '');
-      if (digits.length === 10) digits = '91' + digits;
+      let digits = String(cust.phone || '').replace(/\D/g, ''); if (digits.length === 10) digits = '91' + digits;
       const s = state.settings;
       const msg = `Namaste ${cust.name},\nThis is a gentle payment reminder from *${s.shop_name}*.\n\nPending Khata Balance: *${fmt(cust.balance)}*${s.upi_id ? `\n\nYou can pay via UPI: *${s.upi_id}*` : ''}\n\nThank you!`;
       return `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
     }
 
     function renderKhata() {
-      document.getElementById('khataTable').innerHTML = state.customers.map(c => `
-        <tr>
-          <td><b>${esc(c.name)}</b>${c.gstin?`<div style="font-size:11px;color:var(--muted)">GSTIN: ${esc(c.gstin)}</div>`:''}</td>
-          <td>${esc(c.phone)}</td>
-          <td><span class="badge ${c.balance>0?'badge-warn':'badge-ok'}">${fmt(c.balance)}</span></td>
-          <td style="display:flex;gap:6px;flex-wrap:wrap;">
-            ${c.balance > 0 ? `
-              <a class="btn btn-wa btn-sm" href="${getWhatsAppLink(c)}" target="_blank">📱 WhatsApp Remind</a>
-              <button class="btn btn-primary btn-sm" onclick="payKhata(${c.id}, ${c.balance})">Receive Pay</button>
-            ` : '<span style="font-size:12px;color:var(--muted)">Settled</span>'}
-          </td>
-        </tr>
-      `).join('');
+      document.getElementById('khataTable').innerHTML = state.customers.map(c => `<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.phone)}</td><td><span class="badge ${c.balance>0?'badge-warn':'badge-ok'}">${fmt(c.balance)}</span></td><td style="display:flex;gap:6px;flex-wrap:wrap;">${c.balance > 0 ? `<a class="btn btn-wa btn-sm" href="${getWhatsAppLink(c)}" target="_blank">📱 WhatsApp Remind</a><button class="btn btn-primary btn-sm" onclick="payKhata(${c.id}, ${c.balance})">Receive Pay</button>` : '<span style="font-size:12px;color:var(--muted)">Settled</span>'}</td></tr>`).join('');
     }
 
     function openCustomerModal() { document.querySelector('#customerModal form').reset(); document.getElementById('customerModal').classList.add('open'); }
-    async function saveCustomer(e) {
-      e.preventDefault();
-      await api('/api/customers', {
-        method: 'POST',
-        body: JSON.stringify({
-          name: document.getElementById('custName').value.trim(),
-          phone: document.getElementById('custPhone').value.trim(),
-          gstin: document.getElementById('custGstin').value.trim(),
-          balance: Number(document.getElementById('custBalance').value) || 0
-        })
-      });
-      closeModal('customerModal');
-      loadAllData();
-    }
-
-    async function payKhata(id, due) {
-      const amt = prompt(`Enter payment received (Due: ${fmt(due)}):`, due);
-      if (!amt || Number(amt) <= 0) return;
-      await api(`/api/customers/${id}/pay`, { method: 'POST', body: JSON.stringify({ amount: Number(amt) }) });
-      loadAllData();
-    }
+    async function saveCustomer(e) { e.preventDefault(); await api('/api/customers', { method: 'POST', body: JSON.stringify({ name: document.getElementById('custName').value.trim(), phone: document.getElementById('custPhone').value.trim(), gstin: document.getElementById('custGstin').value.trim(), balance: Number(document.getElementById('custBalance').value) || 0 }) }); closeModal('customerModal'); loadAllData(); }
+    async function payKhata(id, due) { const amt = prompt(`Enter payment received (Due: ${fmt(due)}):`, due); if (!amt || Number(amt) <= 0) return; await api(`/api/customers/${id}/pay`, { method: 'POST', body: JSON.stringify({ amount: Number(amt) }) }); loadAllData(); }
 
     function renderSales() {
       const q = document.getElementById('salesSearch').value.trim().toLowerCase();
       const list = state.sales.filter(s => !q || s.invoice_no.toLowerCase().includes(q) || s.customer_name.toLowerCase().includes(q));
-      document.getElementById('salesTable').innerHTML = list.map(s => `
-        <tr>
-          <td><b>${s.invoice_no}</b></td>
-          <td>${new Date(s.date).toLocaleDateString()}</td>
-          <td><span class="badge badge-info">${s.pay_mode}</span></td>
-          <td>${fmt(s.taxable_total)}</td>
-          <td>${fmt(s.cgst_total + s.sgst_total)}</td>
-          <td><b>${fmt(s.total)}</b></td>
-          <td style="color:var(--primary);font-weight:700;">+${fmt(s.profit)}</td>
-          <td><button class="btn btn-outline btn-sm" onclick='showReceipt(${JSON.stringify(s).replace(/'/g,"&#39;")})'>GST Bill</button></td>
-        </tr>
-      `).join('');
+      document.getElementById('salesTable').innerHTML = list.map(s => `<tr><td><b>${s.invoice_no}</b></td><td>${new Date(s.date).toLocaleDateString()}</td><td><span class="badge badge-info">${s.pay_mode}</span></td><td>${fmt(s.taxable_total)}</td><td>${fmt(s.cgst_total + s.sgst_total)}</td><td><b>${fmt(s.total)}</b></td><td style="color:var(--primary);font-weight:700;">+${fmt(s.profit)}</td><td><button class="btn btn-outline btn-sm" onclick='showReceipt(${JSON.stringify(s).replace(/'/g,"&#39;")})'>GST Bill</button></td></tr>`).join('');
     }
 
     function renderSettings() {
@@ -898,23 +741,13 @@
       e.preventDefault();
       await api('/api/settings', {
         method: 'PUT',
-        body: JSON.stringify({
-          shop_name: document.getElementById('setShopName').value.trim(),
-          gstin: document.getElementById('setGstin').value.trim(),
-          phone: document.getElementById('setPhone').value.trim(),
-          address: document.getElementById('setAddress').value.trim(),
-          upi_id: document.getElementById('setUpi').value.trim(),
-          currency: '₹',
-          tax_inclusive: document.getElementById('setTaxMode').value === '1'
-        })
+        body: JSON.stringify({ shop_name: document.getElementById('setShopName').value.trim(), gstin: document.getElementById('setGstin').value.trim(), phone: document.getElementById('setPhone').value.trim(), address: document.getElementById('setAddress').value.trim(), upi_id: document.getElementById('setUpi').value.trim(), currency: '₹', tax_inclusive: document.getElementById('setTaxMode').value === '1' })
       });
-      alert('Settings saved!');
-      loadAllData();
+      alert('Settings saved!'); loadAllData();
     }
 
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
     function renderAll() { renderDashboard(); renderPOS(); renderCart(); renderInventory(); renderKhata(); renderSales(); renderSettings(); }
-
     if (AUTH_TOKEN) enterApp();
   </script>
 </body>

@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FreshMart Master Admin</title>
+  <style>
+    :root {
+      --primary: #4f46e5; --primary-dark: #4338ca; --bg: #0f172a; --card: #ffffff;
+      --surface: #f8fafc; --text: #0f172a; --muted: #64748b; --border: #e2e8f0;
+      --green: #059669; --green-bg: #d1fae5; --amber: #d97706; --amber-bg: #fef3c7;
+      --red: #dc2626; --red-bg: #fee2e2; --wa: #16a34a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { background: #f1f5f9; color: var(--text); min-height: 100vh; }
+
+    .login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 16px; background: linear-gradient(135deg, #0f172a 0%, #312e81 100%); }
+    .login-card { background: #fff; padding: 26px; border-radius: 14px; width: 100%; max-width: 400px; box-shadow: 0 20px 30px rgba(0,0,0,0.3); }
+
+    .header { background: #1e1b4b; color: #fff; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; position: sticky; top: 0; z-index: 50; }
+    .header h1 { font-size: 17px; font-weight: 800; }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 16px; }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .stat { background: #fff; padding: 14px; border-radius: 10px; border: 1px solid var(--border); }
+    .stat-label { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .stat-num { font-size: 24px; font-weight: 800; margin-top: 4px; }
+
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
+    .tabs { display: flex; gap: 6px; overflow-x: auto; }
+    .tab { padding: 7px 13px; border-radius: 99px; border: 1px solid var(--border); background: #fff; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    input, select { padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; width: 100%; background: #fff; }
+    .btn { padding: 8px 12px; border-radius: 8px; border: none; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; text-decoration: none; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-wa { background: var(--wa); color: #fff; }
+    .btn-danger { background: var(--red); color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+
+    .store-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+    .store-card { background: #fff; border-radius: 12px; border: 1px solid var(--border); padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+    .store-card.expired { border-left: 4px solid var(--red); }
+    .store-card.expiring { border-left: 4px solid var(--amber); }
+    .store-card.active { border-left: 4px solid var(--green); }
+
+    .badge { padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 700; display: inline-block; }
+    .b-active { background: var(--green-bg); color: var(--green); }
+    .b-expiring { background: var(--amber-bg); color: var(--amber); }
+    .b-expired { background: var(--red-bg); color: var(--red); }
+
+    .plan-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; place-items: center; z-index: 100; padding: 14px; }
+    .modal-backdrop.open { display: grid; }
+    .modal { background: #fff; border-radius: 12px; width: 100%; max-width: 440px; padding: 20px; max-height: 90vh; overflow-y: auto; }
+    .fg { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+    .fg label { font-size: 11px; font-weight: 700; color: var(--muted); }
+  </style>
+</head>
+<body>
+
+  <section id="loginView" class="login-wrap">
+    <div class="login-card">
+      <div style="text-align:center; margin-bottom:16px;">
+        <div style="font-size:36px;">👑</div>
+        <h2 style="font-size:20px; font-weight:800; color:#1e1b4b;">FreshMart Master Admin</h2>
+        <p style="font-size:12px; color:var(--muted);">Manage all deployed stores & subscription plans</p>
+      </div>
+      <form onsubmit="masterLogin(event)">
+        <div class="fg">
+          <label>Backend Cloud URL</label>
+          <input type="text" id="apiUrlInput" placeholder="https://freshmart-pos-mrob.onrender.com" />
+        </div>
+        <div class="fg">
+          <label>Master Admin Password</label>
+          <input type="password" id="masterPass" required placeholder="Enter MASTER_PASSWORD" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; padding:11px; font-size:14px;">🔓 Open Master Control</button>
+      </form>
+      <p id="loginErr" style="color:var(--red); font-size:12px; margin-top:10px; text-align:center;"></p>
+    </div>
+  </section>
+
+  <div id="dashView" style="display:none;">
+    <header class="header">
+      <div>
+        <h1>👑 FreshMart Master Control</h1>
+        <span style="font-size:11px; color:#c7d2fe;">SaaS Plan & Store Manager</span>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-green" onclick="openCreateModal()">+ New Store</button>
+        <button class="btn btn-outline" onclick="loadStores()">↻ Refresh</button>
+        <button class="btn btn-danger" onclick="logoutMaster()">Logout</button>
+      </div>
+    </header>
+
+    <div class="wrap">
+      <div class="stats">
+        <div class="stat"><div class="stat-label">Total Stores</div><div class="stat-num" id="stTotal">0</div></div>
+        <div class="stat"><div class="stat-label">Active Plans</div><div class="stat-num" style="color:var(--green)" id="stActive">0</div></div>
+        <div class="stat"><div class="stat-label">Expiring ≤7 Days</div><div class="stat-num" style="color:var(--amber)" id="stExpiring">0</div></div>
+        <div class="stat"><div class="stat-label">Plan Ended / Inactive</div><div class="stat-num" style="color:var(--red)" id="stExpired">0</div></div>
+      </div>
+
+      <div class="controls">
+        <div class="tabs">
+          <button class="tab active" onclick="setFilter('all', this)">All Shops</button>
+          <button class="tab" onclick="setFilter('expiring', this)">⏳ Expiring Soon</button>
+          <button class="tab" onclick="setFilter('expired', this)">⛔ Plan Ended</button>
+          <button class="tab" onclick="setFilter('active', this)">✅ Active</button>
+        </div>
+        <input type="text" id="searchInput" placeholder="🔍 Search shop name, email, or phone..." style="max-width:280px; margin-left:auto;" oninput="renderStores()" />
+      </div>
+
+      <div id="storeGrid" class="store-grid"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="createModal">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3>🏪 Create & Activate New Store</h3>
+        <button class="btn btn-outline" onclick="closeCreateModal()">✕</button>
+      </div>
+      <form onsubmit="createStore(event)">
+        <div class="fg"><label>Shop Name *</label><input type="text" id="cShop" required /></div>
+        <div class="fg"><label>Owner Name</label><input type="text" id="cOwner" /></div>
+        <div class="fg"><label>WhatsApp Phone</label><input type="text" id="cPhone" placeholder="10-digit number" /></div>
+        <div class="fg"><label>Login Email *</label><input type="email" id="cEmail" required /></div>
+        <div class="fg"><label>Login Password *</label><input type="password" id="cPass" required minlength="4" /></div>
+        <div class="fg">
+          <label>Starting Subscription Plan</label>
+          <select id="cPlan">
+            <option value="trial">7 Days Trial (7 Days)</option>
+            <option value="1m">1 Month Plan (30 Days)</option>
+            <option value="3m">3 Months Plan (90 Days)</option>
+            <option value="1y">1 Year Plan (365 Days)</option>
+            <option value="none">Inactive (Plan Ended)</option>
+          </select>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:14px;">
+          <input type="checkbox" id="cDemo" checked style="width:auto;" />
+          <label for="cDemo" style="font-size:12px;">Add 5 sample grocery items</label>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; padding:11px;">Create Store</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const isSameHost = location.protocol.startsWith('http') && (location.hostname !== 'localhost' || location.port === '3000');
+    let API_BASE = localStorage.getItem('freshmart_master_api') || (isSameHost ? '' : 'https://freshmart-pos-mrob.onrender.com');
+    let MASTER_TOKEN = localStorage.getItem('freshmart_master_token') || '';
+    let storesData = [];
+    let currentFilter = 'all';
+
+    document.getElementById('apiUrlInput').value = API_BASE;
+    const esc = (s) => String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+    async function mApi(path, opts = {}) {
+      const headers = { 'Content-Type': 'application/json' };
+      if (MASTER_TOKEN) headers['Authorization'] = `Bearer ${MASTER_TOKEN}`;
+      const res = await fetch(`${API_BASE}${path}`, { ...opts, headers: { ...headers, ...(opts.headers || {}) } });
+      const data = await res.json();
+      if (res.status === 401 && MASTER_TOKEN) { logoutMaster(); throw new Error(data.error); }
+      if (!res.ok) throw new Error(data.error || 'Error');
+      return data;
+    }
+
+    async function masterLogin(e) {
+      e.preventDefault();
+      const url = document.getElementById('apiUrlInput').value.trim().replace(/\/$/, '');
+      API_BASE = url;
+      if (url) localStorage.setItem('freshmart_master_api', url);
+      else localStorage.removeItem('freshmart_master_api');
+      document.getElementById('loginErr').textContent = '';
+
+      try {
+        const res = await mApi('/api/master/login', {
+          method: 'POST',
+          body: JSON.stringify({ password: document.getElementById('masterPass').value })
+        });
+        MASTER_TOKEN = res.token;
+        localStorage.setItem('freshmart_master_token', MASTER_TOKEN);
+        enterDash();
+      } catch (err) {
+        document.getElementById('loginErr').textContent = err.message;
+      }
+    }
+
+    function logoutMaster() {
+      MASTER_TOKEN = '';
+      localStorage.removeItem('freshmart_master_token');
+      document.getElementById('dashView').style.display = 'none';
+      document.getElementById('loginView').style.display = 'grid';
+    }
+
+    function enterDash() {
+      document.getElementById('loginView').style.display = 'none';
+      document.getElementById('dashView').style.display = 'block';
+      loadStores();
+    }
+
+    async function loadStores() {
+      try {
+        const res = await mApi('/api/master/stores');
+        storesData = res.stores || [];
+        renderStats();
+        renderStores();
+      } catch (err) { alert(err.message); }
+    }
+
+    function renderStats() {
+      document.getElementById('stTotal').textContent = storesData.length;
+      document.getElementById('stActive').textContent = storesData.filter(s => s.plan.active).length;
+      document.getElementById('stExpiring').textContent = storesData.filter(s => s.plan.status === 'expiring').length;
+      document.getElementById('stExpired').textContent = storesData.filter(s => !s.plan.active).length;
+    }
+
+    function setFilter(f, btn) {
+      currentFilter = f;
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      renderStores();
+    }
+
+    function getWhatsAppRemind(s) {
+      let digits = String(s.phone || '').replace(/\D/g, '');
+      if (digits.length === 10) digits = '91' + digits;
+      const endTxt = s.plan.plan_end ? new Date(s.plan.plan_end).toLocaleDateString() : 'N/A';
+      const msg = s.plan.active
+        ? `Namaste ${s.owner_name || s.shop_name},\nYour *FreshMart POS* (${s.plan.plan_name}) for *${s.shop_name}* is expiring in *${s.plan.days_left} day(s)* on *${endTxt}*.\n\nPlease renew (1 Month / 3 Months / 1 Year) to avoid service interruption.`
+        : `Namaste ${s.owner_name || s.shop_name},\nYour *FreshMart POS* plan for *${s.shop_name}* has ended.\n\nPlease renew (7 Days Trial / 1 Month / 3 Months / 1 Year) to reactivate billing.`;
+      return `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
+    }
+
+    function renderStores() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const filtered = storesData.filter(s => {
+        if (currentFilter === 'active' && !s.plan.active) return false;
+        if (currentFilter === 'expiring' && s.plan.status !== 'expiring') return false;
+        if (currentFilter === 'expired' && s.plan.active) return false;
+        if (q && !`${s.shop_name} ${s.email} ${s.phone} ${s.owner_name}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById('storeGrid').innerHTML = filtered.map(s => {
+        const p = s.plan;
+        const badgeCls = p.status === 'active' ? 'b-active' : (p.status === 'expiring' ? 'b-expiring' : 'b-expired');
+        const badgeTxt = !p.active ? 'Plan Ended' : (p.status === 'expiring' ? `Ending in ${p.days_left}d` : `Active (${p.days_left}d left)`);
+        const endDate = p.plan_end ? new Date(p.plan_end).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : 'Not Activated';
+
+        return `
+          <div class="store-card ${p.status}">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+              <div>
+                <strong style="font-size:16px;">${esc(s.shop_name)}</strong>
+                <div style="font-size:11px; color:var(--muted);">ID #${s.id} • ${esc(s.owner_name || 'Owner')}</div>
+              </div>
+              <span class="badge ${badgeCls}">${badgeTxt}</span>
+            </div>
+
+            <div style="font-size:12px; color:#334155; background:#f8fafc; padding:9px; border-radius:8px;">
+              <div>📧 ${esc(s.email)} ${s.phone ? `• 📞 ${esc(s.phone)}` : ''}</div>
+              <div style="margin-top:4px;">📋 Plan: <b>${esc(p.plan_name)}</b> • Ends: <b>${endDate}</b></div>
+              <div style="margin-top:4px; color:var(--muted);">📦 ${s.stats.products} items • 🧾 ${s.stats.sales} bills • 📒 ${s.stats.customers} khata</div>
+            </div>
+
+            <div class="plan-actions">
+              <button class="btn btn-outline" style="justify-content:center; border-color:#4f46e5; color:#4f46e5;" onclick="updatePlan(${s.id}, 'trial', '${esc(s.shop_name)}')">🎁 +7d Trial</button>
+              <button class="btn btn-green" style="justify-content:center;" onclick="updatePlan(${s.id}, '1m', '${esc(s.shop_name)}')">+1 Month</button>
+              <button class="btn btn-green" style="justify-content:center;" onclick="updatePlan(${s.id}, '3m', '${esc(s.shop_name)}')">+3 Months</button>
+              <button class="btn btn-primary" style="justify-content:center;" onclick="updatePlan(${s.id}, '1y', '${esc(s.shop_name)}')">+1 Year</button>
+            </div>
+
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              ${s.phone ? `<a class="btn btn-wa" style="flex:1; justify-content:center;" href="${getWhatsAppRemind(s)}" target="_blank">📱 WhatsApp Remind</a>` : ''}
+              ${p.active ? `<button class="btn btn-outline" onclick="updatePlan(${s.id}, 'deactivate', '${esc(s.shop_name)}')">⏸ Pause</button>` : ''}
+              <button class="btn btn-outline" style="color:var(--red);" onclick="deleteStore(${s.id}, '${esc(s.shop_name)}')">🗑</button>
+            </div>
+          </div>
+        `;
+      }).join('') || '<p style="color:var(--muted); padding:20px;">No stores match this filter.</p>';
+    }
+
+    async function updatePlan(id, planType, name) {
+      const labels = {
+        'trial': '7 Days Trial (7 days)',
+        '1m': '1 Month (30 days)',
+        '3m': '3 Months (90 days)',
+        '1y': '1 Year (365 days)',
+        'deactivate': 'PAUSE / END plan'
+      };
+      if (!confirm(`Confirm "${labels[planType]}" for "${name}"?`)) return;
+      try {
+        await mApi(`/api/master/stores/${id}/plan`, { method: 'POST', body: JSON.stringify({ plan_type: planType }) });
+        loadStores();
+      } catch (err) { alert(err.message); }
+    }
+
+    async function deleteStore(id, name) {
+      if (!confirm(`PERMANENTLY delete "${name}" and all its bills/inventory?`)) return;
+      try {
+        await mApi(`/api/master/stores/${id}`, { method: 'DELETE' });
+        loadStores();
+      } catch (err) { alert(err.message); }
+    }
+
+    function openCreateModal() { document.querySelector('#createModal form').reset(); document.getElementById('createModal').classList.add('open'); }
+    function closeCreateModal() { document.getElementById('createModal').classList.remove('open'); }
+
+    async function createStore(e) {
+      e.preventDefault();
+      try {
+        await mApi('/api/master/stores', {
+          method: 'POST',
+          body: JSON.stringify({
+            shop_name: document.getElementById('cShop').value.trim(),
+            owner_name: document.getElementById('cOwner').value.trim(),
+            phone: document.getElementById('cPhone').value.trim(),
+            email: document.getElementById('cEmail').value.trim(),
+            password: document.getElementById('cPass').value,
+            plan_type: document.getElementById('cPlan').value,
+            seed_demo: document.getElementById('cDemo').checked
+          })
+        });
+        closeCreateModal();
+        loadStores();
+      } catch (err) { alert(err.message); }
+    }
+
+    if (MASTER_TOKEN) enterDash();
+  </script>
+</body>
+</html>
